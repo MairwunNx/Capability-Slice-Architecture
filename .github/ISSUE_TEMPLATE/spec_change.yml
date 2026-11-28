@@ -1,0 +1,55 @@
+name: 📐 Spec change
+description: Propose a change to the vocabulary, a rule, or a guarantee of CSA.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every implementation owes what the specification says, so a change here reaches all of them.
+        A typo or a broken link needs no issue: send a pull request.
+  - type: dropdown
+    id: part
+    attributes:
+      label: What you want to change
+      multiple: true
+      options:
+        - Vocabulary
+        - The five rules
+        - The guarantees of an implementation
+        - A wiki page
+        - The README
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where it stands now
+      description: A link to the section or the wiki page.
+      placeholder: https://github.com/MairwunNx/Capability-Slice-Architecture/wiki/Five-rules
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Where the current text fails
+      description: The screen, the scenario, and what goes wrong when you follow the text as it is.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The text you propose
+      description: The new wording, or the rule as you would write it.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A capability in Kotlin or pseudocode, before and after the change.
+      render: kotlin
+  - type: textarea
+    id: implementations
+    attributes:
+      label: What implementations must change
+      description: What Capsa, or any other implementation, would have to do differently.

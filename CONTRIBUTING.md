@@ -4,6 +4,7 @@ This repository holds a specification, not a library: the vocabulary, the five r
 
 ## Propose a change
 
+- **A question** about a rule, or an idea not ready for a spec change, goes to [Discussions](https://github.com/MairwunNx/Capability-Slice-Architecture/discussions).
 - **A typo, a broken link, or an unclear sentence** goes straight to a pull request.
 - **A change to the vocabulary, a rule, or a guarantee** starts with a [spec change](https://github.com/MairwunNx/Capability-Slice-Architecture/issues/new?template=spec_change.yml). Show the screen where the current text fails you, propose the new text, and say what it means for implementations. Once we agree, you or I send the pull request.
 - **The wiki** holds the principles, and a wiki doesn’t take pull requests. Put the page and the text you propose into the issue, and I change the page.

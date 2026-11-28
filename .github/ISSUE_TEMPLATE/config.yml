@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📖 Wiki
+    url: https://github.com/MairwunNx/Capability-Slice-Architecture/wiki
+    about: The principles – vocabulary, five rules, data flow, work, effects, and testing.
+  - name: 📦 Capsa
+    url: https://github.com/MairwunNx/Capsa/issues/new/choose
+    about: A bug or a feature of the Kotlin implementation belongs to Capsa.
+  - name: 🔒 Report a vulnerability
+    url: https://github.com/MairwunNx/Capability-Slice-Architecture/security/advisories/new
+    about: Privately, never in a public issue.

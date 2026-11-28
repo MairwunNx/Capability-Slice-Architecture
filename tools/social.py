@@ -126,13 +126,14 @@ def title_defs():
             '<stop offset="0" stop-color="#f6a5c8"/><stop offset="0.5" stop-color="#d98bff"/><stop offset="1" stop-color="#8b8cf8"/></linearGradient>']
 
 
-UIS = "Compose · SwiftUI · Avalonia.FuncUI"
+PATTERN = "A pattern, not a library. It fits any declarative UI:"
+UIS = "Compose · SwiftUI · React · Flutter · Avalonia.FuncUI"
 
 
 def csa_hero():
     defs, body = background([(160, 80, 460, "#db61a2", 0.32), (1140, 590, 460, "#8b8cf8", 0.30), (1160, 60, 300, "#3fb950", 0.12)])
     defs += title_defs()
-    pill = "An architecture for declarative UI"
+    pill = "A pattern, not a library"
     pw = chip(0, 0, pill, ACCENT["slice"], 22)[1]
     body.append(chip(round(640 - pw / 2), 70, pill, ACCENT["slice"], 22)[0])
     body.append(f'<text x="640" y="232" text-anchor="middle" font-size="96" font-weight="800" font-family="{esc(SANS)}" letter-spacing="-3">'
@@ -141,7 +142,7 @@ def csa_hero():
     body.append(text(640, 400, "Cut a screen into capabilities. Each owns its slice.", 38, weight=700, anchor="middle"))
     body += chain(640, 436, [("Fact", ACCENT["runtime"]), ("Capability", ACCENT["capability"]), ("Decision", ACCENT["capability"]),
                              ("Slice · Work · Effect", ACCENT["work"])], size=24, gap=50)
-    body.append(text(640, 562, UIS, 28, color=MUTED, weight=600, anchor="middle"))
+    body.append(text(640, 556, "Fits " + UIS, 28, color=MUTED, weight=600, anchor="middle"))
     return svg("Capability Slice Architecture: cut a screen into capabilities, each owns its slice", defs, body)
 
 
@@ -176,7 +177,8 @@ def csa_split():
     body.append(text(left, 340, "Architecture", 80, color="url(#title)", weight=800, extra='letter-spacing="-2"'))
     for i, line in enumerate(("One scenario, one capability, one slice.", "The runtime runs the work and cancels it.")):
         body.append(text(left, 410 + i * 46, line, 32, weight=700))
-    body.append(text(left, 540, UIS, 26, color=MUTED, weight=600))
+    body.append(text(left, 528, PATTERN, 24, color=MUTED, weight=600))
+    body.append(text(left, 562, UIS, 24, color=FG, weight=700))
     return svg("Capability Slice Architecture: one scenario, one capability, one slice", defs, body)
 
 

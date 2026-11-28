@@ -16,7 +16,7 @@ CSA draws on Feature-Action Architecture (https://github.com/MairwunNx/Feature-A
 | `docs/images/` | The diagrams of the README and the wiki, each as `*-light.svg` and `*-dark.svg` |
 | `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | For outside contributors: how to propose a change to the specification, how we treat each other, where to report a vulnerability, the forms of a spec change and a pull request |
 | `tools/diagrams.py` | Draws the diagrams: `python3 tools/diagrams.py` for all of them, or with names for only those. It needs Pillow |
-| `docs/social/`, `tools/social.py` | The previews a link to the repository shows in Telegram, X, or Slack. `python3 tools/social.py` draws them as SVG and renders the PNG with headless Chrome. The owner uploads the chosen PNG in Settings → General → Social preview |
+| `docs/social/`, `tools/social.py` | The previews a link to the repository shows in Telegram, X, or Slack. `python3 tools/social.py` draws them as SVG and renders the PNG with headless Chrome. The owner uploads `csa-hero.png` in Settings → General → Social preview. `csa-split` also becomes `banner.webp` atop both READMEs |
 
 The principles live in the wiki, a git repository of its own. There is no build, no CI, and no release: the specification is what `master` holds, without versions or tags.
 

@@ -1,0 +1,184 @@
+"""Draws the social previews of Capability Slice Architecture: the picture a link to the repository shows
+in Telegram, X, or Slack.
+
+    python3 tools/social.py           # every preview
+    python3 tools/social.py csa-split # only this one
+
+Each preview lands in docs/social as <name>.svg and <name>.png, 1280 × 640 and under 1 MB, as GitHub asks.
+Headless Chrome renders the PNG: set CHROME when it lives elsewhere. Upload the PNG by hand in
+Settings → General → Social preview: GitHub has no API for it.
+"""
+import html
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "social"
+W, H = 1280, 640
+
+SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
+MONO = "'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+EMOJI = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif"
+
+# The dark accents of tools/diagrams.py: an intent is blue and a work is green here too.
+BG, FG, MUTED, BORDER, CARD = "#0d1117", "#e6edf3", "#9198a1", "#30363d", "#161b22"
+ACCENT = dict(ui="#4493f8", runtime="#8b8cf8", capability="#ab7df8", slice="#db61a2", projection="#39c5cf",
+              work="#3fb950", effect="#f0883e", ports="#d4a72c")
+
+
+def esc(s):
+    return html.escape(s, quote=True)
+
+
+def text(x, y, s, size, color=FG, weight=400, anchor="start", family=SANS, extra=""):
+    return (f'<text x="{x}" y="{y}" font-family="{esc(family)}" font-size="{size}" font-weight="{weight}" '
+            f'fill="{color}" text-anchor="{anchor}" {extra}>{esc(s)}</text>')
+
+
+def background(glows):
+    """The page of GitHub's dark theme, a faint dot grid, and soft coloured glows."""
+    defs = ['<pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">'
+            '<circle cx="2" cy="2" r="1.4" fill="#ffffff" fill-opacity="0.07"/></pattern>']
+    body = [f'<rect width="{W}" height="{H}" fill="{BG}"/>', f'<rect width="{W}" height="{H}" fill="url(#dots)"/>']
+    for i, (cx, cy, r, color, opacity) in enumerate(glows):
+        defs.append(f'<radialGradient id="glow{i}"><stop offset="0" stop-color="{color}" stop-opacity="{opacity}"/>'
+                    f'<stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>')
+        body.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#glow{i})"/>')
+    return defs, body
+
+
+
+def chip(x, y, label, color, size=26, pad=22, h=None, filled=False):
+    """A rounded label in the colour of its entity. Returns the markup and the width."""
+    w = round(len(label) * size * 0.58 + pad * 2)
+    h = h or round(size * 2.05)
+    fill = f'fill="{color}" fill-opacity="{0.95 if filled else 0.14}"'
+    out = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2:g}" {fill} stroke="{color}" stroke-width="2"/>'
+           + text(x + w / 2, y + h / 2 + size * 0.36, label, size, color=BG if filled else color, weight=700, anchor="middle"))
+    return out, w
+
+
+def arrow(x1, x2, y, color=MUTED):
+    return (f'<line x1="{x1}" y1="{y}" x2="{x2 - 10}" y2="{y}" stroke="{color}" stroke-width="3" stroke-linecap="round"/>'
+            f'<path d="M{x2 - 12} {y - 8} L{x2} {y} L{x2 - 12} {y + 8} Z" fill="{color}"/>')
+
+
+def chain(cx, y, items, size=26, gap=56):
+    """Chips joined by arrows, centred on cx."""
+    widths = [chip(0, 0, label, color, size)[1] for label, color in items]
+    total = sum(widths) + gap * (len(items) - 1)
+    x, parts = cx - total / 2, []
+    h = round(size * 2.05)
+    for i, (label, color) in enumerate(items):
+        markup, w = chip(round(x), y, label, color, size)
+        parts.append(markup)
+        if i < len(items) - 1:
+            parts.append(arrow(round(x + w + 10), round(x + w + gap - 10), y + h / 2))
+        x += w + gap
+    return parts
+
+
+def svg(title, defs, body):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
+            f'<title>{esc(title)}</title><defs>{"".join(defs)}</defs>{"".join(body)}</svg>\n')
+
+
+def chrome():
+    for path in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                 shutil.which("google-chrome"), shutil.which("chromium")):
+        if path and os.path.exists(path):
+            return path
+    raise SystemExit("no Chrome to render the PNG: set CHROME to its binary")
+
+
+def render(name, markup):
+    """Writes <name>.svg and renders it to <name>.png with headless Chrome, at the size GitHub asks for."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    source = OUT / f"{name}.svg"
+    source.write_text(markup, encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        page = pathlib.Path(tmp) / "page.html"
+        page.write_text(f'<!doctype html><html><body style="margin:0;background:{BG}">{markup}</body></html>', encoding="utf-8")
+        shot = pathlib.Path(tmp) / "shot.png"
+        subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                        f"--window-size={W},{H}", f"--screenshot={shot}", page.as_uri()],
+                       check=True, capture_output=True)
+        shutil.copyfile(shot, OUT / f"{name}.png")
+    size = (OUT / f"{name}.png").stat().st_size
+    print(f"{name}.png  {size // 1024} KB")
+    if size > 1024 * 1024:
+        raise SystemExit(f"{name}.png is over 1 MB, the limit of GitHub")
+
+
+def main(previews):
+    wanted = sys.argv[1:] or list(previews)
+    for name in wanted:
+        if name not in previews:
+            raise SystemExit(f"unknown preview {name}, known: {', '.join(previews)}")
+        render(name, previews[name]())
+
+
+def title_defs():
+    return ['<linearGradient id="title" x1="0" y1="0" x2="1" y2="0">'
+            '<stop offset="0" stop-color="#f6a5c8"/><stop offset="0.5" stop-color="#d98bff"/><stop offset="1" stop-color="#8b8cf8"/></linearGradient>']
+
+
+UIS = "Compose · SwiftUI · Avalonia.FuncUI"
+
+
+def csa_hero():
+    defs, body = background([(160, 80, 460, "#db61a2", 0.32), (1140, 590, 460, "#8b8cf8", 0.30), (1160, 60, 300, "#3fb950", 0.12)])
+    defs += title_defs()
+    pill = "An architecture for declarative UI"
+    pw = chip(0, 0, pill, ACCENT["slice"], 22)[1]
+    body.append(chip(round(640 - pw / 2), 70, pill, ACCENT["slice"], 22)[0])
+    body.append(f'<text x="640" y="232" text-anchor="middle" font-size="96" font-weight="800" font-family="{esc(SANS)}" letter-spacing="-3">'
+                f'<tspan font-family="{esc(EMOJI)}" font-size="80">🍰</tspan><tspan dx="18" fill="url(#title)">Capability Slice</tspan></text>')
+    body.append(text(640, 334, "Architecture", 96, color="url(#title)", weight=800, anchor="middle", extra='letter-spacing="-3"'))
+    body.append(text(640, 400, "Cut a screen into capabilities. Each owns its slice.", 38, weight=700, anchor="middle"))
+    body += chain(640, 436, [("Fact", ACCENT["runtime"]), ("Capability", ACCENT["capability"]), ("Decision", ACCENT["capability"]),
+                             ("Slice · Work · Effect", ACCENT["work"])], size=24, gap=50)
+    body.append(text(640, 562, UIS, 28, color=MUTED, weight=600, anchor="middle"))
+    return svg("Capability Slice Architecture: cut a screen into capabilities, each owns its slice", defs, body)
+
+
+SLICES = [("🔍", "Search", "query, results", "ui"), ("❤️", "Likes", "liked, likes", "slice"),
+          ("⏱️", "Timer", "seconds left", "work"), ("📝", "Form", "fields, errors", "effect")]
+
+
+def phone(x, y, w, h):
+    """A phone whose screen splits into four capabilities, each in the colour of its own slice."""
+    parts = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="44" fill="{CARD}" stroke="{BORDER}" stroke-width="3"/>',
+             f'<rect x="{x + w / 2 - 44:g}" y="{y + 16}" width="88" height="22" rx="11" fill="{BG}"/>']
+    top, pad, gap = y + 56, 18, 12
+    each = (h - 56 - pad - gap * (len(SLICES) - 1)) / len(SLICES)
+    for i, (icon, name, state, family) in enumerate(SLICES):
+        c = ACCENT[family]
+        sy = top + i * (each + gap)
+        parts.append(f'<rect x="{x + pad}" y="{sy:g}" width="{w - pad * 2}" height="{each:g}" rx="16" fill="{c}" fill-opacity="0.16" '
+                     f'stroke="{c}" stroke-width="2"/>')
+        parts.append(text(x + pad + 20, round(sy + each / 2 - 2), icon, 30, family=EMOJI))
+        parts.append(text(x + pad + 66, round(sy + each / 2 - 4), name, 26, color=c, weight=800))
+        parts.append(text(x + pad + 66, round(sy + each / 2 + 24), state, 18, color=MUTED, weight=600))
+    return parts
+
+
+def csa_split():
+    defs, body = background([(240, 330, 420, "#db61a2", 0.26), (1160, 560, 440, "#8b8cf8", 0.30), (900, 40, 300, "#3fb950", 0.12)])
+    defs += title_defs()
+    body += phone(120, 60, 290, 520)
+    left = 486
+    body.append(text(left, 146, "🍰", 72, family=EMOJI))
+    body.append(text(left, 252, "Capability Slice", 80, color="url(#title)", weight=800, extra='letter-spacing="-2"'))
+    body.append(text(left, 340, "Architecture", 80, color="url(#title)", weight=800, extra='letter-spacing="-2"'))
+    for i, line in enumerate(("One scenario, one capability, one slice.", "The runtime runs the work and cancels it.")):
+        body.append(text(left, 410 + i * 46, line, 32, weight=700))
+    body.append(text(left, 540, UIS, 26, color=MUTED, weight=600))
+    return svg("Capability Slice Architecture: one scenario, one capability, one slice", defs, body)
+
+
+if __name__ == "__main__":
+    main({"csa-hero": csa_hero, "csa-split": csa_split})

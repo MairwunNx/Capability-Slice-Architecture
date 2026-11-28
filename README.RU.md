@@ -1,5 +1,7 @@
 # 🍰 Capability Slice Architecture
 
+![Capability Slice Architecture: один сценарий, одна capability, один slice. Экран телефона, разрезанный на поиск, лайки, таймер и форму](docs/social/banner.webp)
+
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/MairwunNx/Capability-Slice-Architecture"></a>
   <a href="https://github.com/MairwunNx/Capsa"><img alt="Implementation: Capsa" src="https://img.shields.io/badge/implementation-Capsa-7F52FF?logo=kotlin&logoColor=white"></a>
